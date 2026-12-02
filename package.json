@@ -1,0 +1,25 @@
+{
+  "name": "neon-redline",
+  "version": "0.1.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node test/ci.js",
+    "smoke": "node test/smoke_ci.js",
+    "scenarios": "node test/smoke3.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "three": "0.128.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.49.1"
+  }
+}
