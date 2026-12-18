@@ -126,7 +126,7 @@ Game.sync = function (dt) {
   if (dt) CM.setLights(m, Game.headOn, v.input.brake > 0.1 && v.fwdSpeed > -0.5 || (v.gear < 0 ? false : false), v.gear < 0, FX.night);
 };
 Game.onPlayerHit = function (P, n, speed, energy, other, soft) {
-  const v = Game.player, m = Game.model; if (!v || energy < 2000) return; const diff = Game.settings.difficulty; const k = clamp(energy / 420000, 0, 0.5) * (diff === 0 ? 0.55 : diff === 2 ? 1.25 : 1); const loc = P.clone().sub(v.pos).applyQuaternion(v.quat.clone().invert()); const dirLocal = loc.clone().normalize(); v.applyDamage(dirLocal, k * 0.9);
+  const v = Game.player, m = Game.model; if (!v || energy < 2000 || Game.god) return; const diff = Game.settings.difficulty; const k = clamp(energy / 420000, 0, 0.5) * (diff === 0 ? 0.55 : diff === 2 ? 1.25 : 1); const loc = P.clone().sub(v.pos).applyQuaternion(v.quat.clone().invert()); const dirLocal = loc.clone().normalize(); v.applyDamage(dirLocal, k * 0.9);
   const lp = new V3(loc.x, loc.y + v.cgY * 0.5, loc.z + v.zcg); const inward = dirLocal.clone().multiplyScalar(-1); CM.deform(m, lp, inward, clamp(0.6 + k * 1.4, 0.6, 1.4), clamp(k * 0.9, 0.02, 0.34));
   Game.shake = Math.max(Game.shake, clamp(speed / 20, 0.1, 1.0)); A.impact(clamp(speed / 22, 0.15, 1), energy > 80000); FX.spark(P, v.vel, Math.min(24, 4 + energy / 20000)); if (energy > 40000) FX.dust(P, v.vel, 4); if (energy > 150000) { Game.flashT = 0.15; }
   // Scheiben & Lichter & Teile

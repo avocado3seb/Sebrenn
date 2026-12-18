@@ -2,6 +2,8 @@
    Multiplayer-Räume. Jeder Raum ist ein Durable Object, das die WebSockets seiner Fahrer hält. */
 const MAX_PLAYERS = 16;
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const ADMIN_NAME = 'avocado3seb';
+const sameKey = (a, b) => { a = String(a || ''); b = String(b || ''); if (!a || !b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const roomName = r => (String(r || 'lobby').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24)) || 'lobby';
 
 export default {
@@ -37,10 +39,12 @@ export class Room {
     const me = ws.deserializeAttachment(); if (!me) return;
     switch (m.t) {
       case 'hello': {
-        me.name = clean(m.name, 18) || 'Fahrer'; me.car = m.car && typeof m.car === 'object' ? m.car : null; me.joined = true; ws.serializeAttachment(me);
-        const players = this.others(ws).map(w => w.deserializeAttachment()).filter(p => p && p.joined).map(p => ({ id: p.id, name: p.name, car: p.car }));
-        ws.send(JSON.stringify({ t: 'welcome', id: me.id, players }));
-        this.broadcast({ t: 'join', id: me.id, name: me.name, car: me.car }, ws); break;
+        me.name = clean(m.name, 18) || 'Fahrer'; me.admin = false;
+        if (me.name.toLowerCase() === ADMIN_NAME) { if (sameKey(m.key, this.env.ADMIN_KEY)) me.admin = true; else { me.name = 'Fahrer-' + me.id.slice(0, 4); ws.send(JSON.stringify({ t: 'notice', m: 'Der Name Avocado3seb ist reserviert. Falsches oder fehlendes Admin-Passwort.' })); } }
+        me.car = m.car && typeof m.car === 'object' ? m.car : null; me.joined = true; ws.serializeAttachment(me);
+        const players = this.others(ws).map(w => w.deserializeAttachment()).filter(p => p && p.joined).map(p => ({ id: p.id, name: p.name, car: p.car, admin: !!p.admin }));
+        ws.send(JSON.stringify({ t: 'welcome', id: me.id, name: me.name, admin: me.admin, players }));
+        this.broadcast({ t: 'join', id: me.id, name: me.name, car: me.car, admin: me.admin }, ws); break;
       }
       case 'car': if (!me.joined) return; me.car = m.car && typeof m.car === 'object' ? m.car : null; ws.serializeAttachment(me); this.broadcast({ t: 'car', id: me.id, car: me.car }, ws); break;
       case 's': {
@@ -53,6 +57,11 @@ export class Room {
         this.race = { ev: clean(m.ev, 8), at: now + 6000 }; this.broadcast({ t: 'race', ev: this.race.ev, at: this.race.at, by: me.name }); break;
       }
       case 'fin': if (!me.joined) return; this.broadcast({ t: 'fin', id: me.id, name: me.name, ev: clean(m.ev, 8), time: Math.max(0, +m.time || 0), status: clean(m.status, 8) }); break;
+      case 'kick': {
+        if (!me.admin) return; for (const w of this.others(ws)) { const p = w.deserializeAttachment(); if (p && p.id === m.id) { try { w.send(JSON.stringify({ t: 'notice', m: 'Du wurdest vom Admin aus dem Raum entfernt.' })); w.close(4001, 'kick'); } catch (e) { } this.broadcast({ t: 'leave', id: p.id }, w); } } break;
+      }
+      case 'env': if (!me.admin) return; this.broadcast({ t: 'env', weather: clean(m.weather, 8), hour: Math.min(24, Math.max(0, +m.hour || 0)) }); break;
+      case 'announce': { if (!me.admin) return; const text = clean(m.m, 160); if (text) this.broadcast({ t: 'announce', m: text }); break; }
       case 'ping': ws.send(JSON.stringify({ t: 'pong', c: +m.c || 0 })); break;
     }
   }

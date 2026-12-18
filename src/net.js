@@ -17,13 +17,13 @@ Net.connect = function (name, room) {
   Net.disconnect(true); Net.name = String(name || 'Fahrer').slice(0, 18); Net.room = cleanRoom(room); Net.connecting = true;
   let ws; try { ws = new WebSocket(Net.url(Net.room)); } catch (e) { Net.connecting = false; G.UI.toast('Verbindung fehlgeschlagen', '#ff4d4d', 2); return false; }
   Net.ws = ws;
-  ws.onopen = () => { Net.connected = true; Net.connecting = false; Net.send({ t: 'hello', name: Net.name, car: Net.myCar() }); Net.pingT = 0; };
+  ws.onopen = () => { Net.connected = true; Net.connecting = false; Net.send({ t: 'hello', name: Net.name, car: Net.myCar(), key: Net.adminKey || undefined }); Net.pingT = 0; };
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } Net.handle(m); };
   ws.onclose = () => { const was = Net.connected; Net.connected = false; Net.connecting = false; Net.clearPeers(); if (was && !Net.leaving) G.UI.toast('Verbindung zum Server getrennt', '#ff4d4d', 2.5); Net.leaving = false; G.UI.netChanged && G.UI.netChanged(); };
   ws.onerror = () => { if (!Net.connected) G.UI.toast('Server nicht erreichbar', '#ff4d4d', 2.5); };
   return true;
 };
-Net.disconnect = function (silent) { if (Net.ws) { Net.leaving = !!silent || true; try { Net.ws.close(); } catch (e) { } } Net.ws = null; Net.connected = false; Net.id = null; Net.clearPeers(); };
+Net.disconnect = function (silent) { Net.admin = false; if (Net.ws) { Net.leaving = !!silent || true; try { Net.ws.close(); } catch (e) { } } Net.ws = null; Net.connected = false; Net.id = null; Net.clearPeers(); };
 Net.send = function (o) { if (Net.ws && Net.ws.readyState === 1) Net.ws.send(JSON.stringify(o)); };
 Net.myCar = function () { const c = G.Career.currentCar(); return { id: c.id, cfg: c.cfg }; };
 Net.carChanged = function () { if (Net.connected) Net.send({ t: 'car', car: Net.myCar() }); };
@@ -31,25 +31,31 @@ Net.carChanged = function () { if (Net.connected) Net.send({ t: 'car', car: Net.
 /* ------------------------------------------------------------ Nachrichten */
 Net.handle = function (m) {
   switch (m.t) {
-    case 'welcome': Net.id = m.id; for (const p of m.players || []) Net.addPeer(p); G.UI.toast(`Online im Raum „${Net.room}“ · ${Net.peers.size + 1} Fahrer`, '#3dff9a', 2.5); G.UI.netChanged && G.UI.netChanged(); break;
+    case 'welcome': Net.id = m.id; Net.admin = !!m.admin; if (m.name) Net.name = m.name; if (Net.admin) { G.Career.data.flags.admin = true; G.Career.save(true); G.UI.toast('Angemeldet als Admin', '#ffc83d', 3); } for (const p of m.players || []) Net.addPeer(p); G.UI.toast(`Online im Raum „${Net.room}“ · ${Net.peers.size + 1} Fahrer`, '#3dff9a', 2.5); G.UI.netChanged && G.UI.netChanged(); break;
     case 'join': Net.addPeer(m); G.UI.toast(m.name + ' ist beigetreten', '#3dff9a', 2); G.UI.netChanged && G.UI.netChanged(); break;
     case 'leave': { const p = Net.peers.get(m.id); if (p) { G.UI.toast(p.name + ' hat das Spiel verlassen', '#ffc83d', 2); Net.removePeer(m.id); } G.UI.netChanged && G.UI.netChanged(); break; }
-    case 'car': { const p = Net.peers.get(m.id); if (p) { const st = p.buf; Net.removePeer(m.id); const np = Net.addPeer({ id: m.id, name: p.name, car: m.car }); np.buf = st; } break; }
+    case 'car': { const p = Net.peers.get(m.id); if (p) { const st = p.buf; Net.removePeer(m.id); const np = Net.addPeer({ id: m.id, name: p.name, admin: p.admin, car: m.car }); np.buf = st; } break; }
     case 's': { const p = Net.peers.get(m.id); if (!p) return; p.buf.push({ t: performance.now(), p: m.p, q: m.q, sp: m.sp || 0, st: m.st || 0, b: !!m.b, n: !!m.n, h: !!m.h }); if (p.buf.length > 30) p.buf.shift(); break; }
     case 'chat': Net.log.push({ name: m.name, m: m.m }); if (Net.log.length > 40) Net.log.shift(); G.UI.radio(escapeHtml(m.name), escapeHtml(m.m), 6000); G.UI.netChanged && G.UI.netChanged(); break;
     case 'race': Net.onRace(m); break;
     case 'fin': Net.results.push(m); Net.results.sort((a, b) => (a.time || 1e9) - (b.time || 1e9)); G.UI.toast(`${m.name}: ${m.time ? U.fmtTime(m.time) : 'nicht beendet'}`, '#05d9e8', 3); G.UI.netChanged && G.UI.netChanged(); break;
     case 'pong': Net.ping = Math.round(performance.now() - m.c); G.UI.netChanged && G.UI.netChanged(true); break;
+    case 'notice': G.UI.toast(m.m, '#ffc83d', 4); break;
+    case 'env': if (m.weather) G.FX.setWeather(m.weather); if (m.hour !== undefined) G.FX.hour = m.hour; G.UI.toast('Admin hat Wetter/Uhrzeit geändert', '#ffc83d', 2); break;
+    case 'announce': G.UI.bigToast(escapeHtml(m.m), 'Ansage vom Admin', '#ffc83d'); break;
     case 'full': G.UI.toast('Raum ist voll (max. 16 Fahrer)', '#ff4d4d', 3); break;
   }
 };
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 Net.escape = escapeHtml;
+Net.kick = id => Net.admin && Net.send({ t: 'kick', id });
+Net.setEnv = (weather, hour) => Net.admin && Net.send({ t: 'env', weather, hour });
+Net.announce = text => Net.admin && Net.send({ t: 'announce', m: String(text || '').slice(0, 160) });
 Net.chat = function (text) { text = String(text || '').trim().slice(0, 200); if (text) Net.send({ t: 'chat', m: text }); };
 
 /* ------------------------------------------------------------ Mitspieler-Fahrzeuge */
-function nameTag(name) {
-  const c = U.canvas(256, 64); const g = c.getContext('2d'); g.fillStyle = 'rgba(5,6,10,0.72)'; g.fillRect(0, 8, 256, 48); g.fillStyle = '#3dff9a'; g.fillRect(0, 8, 6, 48); g.fillStyle = '#fff'; g.font = 'bold 28px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 131, 33);
+function nameTag(name, admin) {
+  const c = U.canvas(256, 64); const g = c.getContext('2d'); g.fillStyle = 'rgba(5,6,10,0.72)'; g.fillRect(0, 8, 256, 48); g.fillStyle = admin ? '#ffc83d' : '#3dff9a'; if (admin) name = '★ ' + name; g.fillRect(0, 8, 6, 48); g.fillStyle = '#fff'; g.font = 'bold 28px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 131, 33);
   const t = new THREE.CanvasTexture(c); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false })); s.scale.set(3.2, 0.8, 1); s.renderOrder = 10; return s;
 }
 function safeCfg(car) {
@@ -62,8 +68,8 @@ function safeCfg(car) {
 }
 Net.addPeer = function (info) {
   if (!info || !info.id || info.id === Net.id) return null; if (Net.peers.has(info.id)) Net.removePeer(info.id);
-  const { spec, cfg } = safeCfg(info.car); const model = CM.build(spec, cfg, { lod: 0, noShadow: true }); G.Game.scene.add(model.group); const tag = nameTag(String(info.name || 'Fahrer').slice(0, 18)); G.Game.scene.add(tag);
-  const p = { id: info.id, name: String(info.name || 'Fahrer').slice(0, 18), spec, model, tag, buf: [], x: 0, z: 0, spin: 0, visible: false };
+  const { spec, cfg } = safeCfg(info.car); const model = CM.build(spec, cfg, { lod: 0, noShadow: true }); G.Game.scene.add(model.group); const tag = nameTag(String(info.name || 'Fahrer').slice(0, 18), !!info.admin); G.Game.scene.add(tag);
+  const p = { id: info.id, admin: !!info.admin, name: String(info.name || 'Fahrer').slice(0, 18), spec, model, tag, buf: [], x: 0, z: 0, spin: 0, visible: false };
   model.group.visible = false; tag.visible = false; Net.peers.set(info.id, p); return p;
 };
 Net.removePeer = function (id) { const p = Net.peers.get(id); if (!p) return; CM.dispose(p.model); if (p.tag.parent) p.tag.parent.remove(p.tag); p.tag.material.map.dispose(); p.tag.material.dispose(); Net.peers.delete(id); };

@@ -55,8 +55,18 @@ npm run build
 npx wrangler@3.99.0 dev      # Spiel + Server auf http://127.0.0.1:8787
 ```
 
+### Admin
+
+Der Name **Avocado3seb** ist reserviert. Wer ihn mit dem richtigen Admin-Passwort benutzt, ist Admin (goldener Stern am Namensschild); ohne Passwort wird der Name automatisch in „Fahrer-xxxx“ geändert. Das Passwort prüft der Server, es steht nirgends im Spiel.
+
+Admin-Menü (Pausenmenü → „Admin“): Wetter und Uhrzeit für alle im Raum, Ansage an alle, Fahrer rauswerfen; dazu fürs eigene Spiel Geld, Level, alle Fahrzeuge, Reparieren, Unverwundbar, Polizei an/aus, Fahndung löschen.
+
+Passwort festlegen: GitHub-Secret `ADMIN_KEY` anlegen, der Workflow speichert es beim Veröffentlichen als Worker-Secret. Lokal: Datei `.dev.vars` mit `ADMIN_KEY=...` (wird nicht eingecheckt).
+
 ## Veröffentlichung
 
 Der Workflow `.github/workflows/cloudflare.yml` führt bei jedem Push Tests und Browser-Rauchtest aus, baut `dist/index.html` und veröffentlicht auf `main` mit `wrangler deploy` den Worker `sebrenn` (Adresse `https://sebrenn.<dein-subdomain>.workers.dev`, steht im Log des Laufs).
 
 Einmalig nötig: unter Settings → Secrets and variables → Actions die Secrets `CLOUDFLARE_API_TOKEN` (Vorlage „Edit Cloudflare Workers“) und `CLOUDFLARE_ACCOUNT_ID` anlegen.
+
+Optional: Secret `ADMIN_KEY` = Admin-Passwort für den Spieler Avocado3seb.

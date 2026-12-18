@@ -3,3 +3,4 @@ dist/
 test/out_*.png
 test-ci.png
 .wrangler/
+.dev.vars
