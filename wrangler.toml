@@ -1,0 +1,17 @@
+name = "sebrenn"
+main = "worker/index.js"
+compatibility_date = "2024-12-01"
+
+# Spiel (dist/) als statische Assets; alles, was keine Datei ist (z. B. /ws), geht an den Worker
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+# Ein Durable Object pro Multiplayer-Raum
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

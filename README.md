@@ -44,6 +44,19 @@ npm run build    # erzeugt dist/index.html
 npm run smoke    # Browser-Rauchtest (Playwright, CHROMIUM_PATH optional)
 ```
 
-Der Workflow `.github/workflows/cloudflare.yml` führt bei jedem Push Tests und Browser-Rauchtest aus, baut `dist/index.html` und lädt sie auf `main` zu Cloudflare Pages hoch (Projekt `sebrenn`, Adresse `https://sebrenn.pages.dev`).
+## Multiplayer
 
-Einmalig nötig: unter Settings → Secrets and variables → Actions die Secrets `CLOUDFLARE_API_TOKEN` (Token mit Berechtigung „Cloudflare Pages: Edit“) und `CLOUDFLARE_ACCOUNT_ID` anlegen.
+Im Hauptmenü oder Pausenmenü „Multiplayer“ wählen, Namen und Raum eingeben. Alle im selben Raum (bis 16) fahren gemeinsam durch die Stadt, sehen sich mit Namensschild auf Straße und Minimap, chatten mit `O` und können ein Online-Rennen für alle starten.
+
+Der Server ist ein Cloudflare Worker (`worker/index.js`): Er liefert das Spiel aus `dist/` aus und hält pro Raum ein Durable Object mit den WebSocket-Verbindungen. Lokal testen:
+
+```bash
+npm run build
+npx wrangler@3.99.0 dev      # Spiel + Server auf http://127.0.0.1:8787
+```
+
+## Veröffentlichung
+
+Der Workflow `.github/workflows/cloudflare.yml` führt bei jedem Push Tests und Browser-Rauchtest aus, baut `dist/index.html` und veröffentlicht auf `main` mit `wrangler deploy` den Worker `sebrenn` (Adresse `https://sebrenn.<dein-subdomain>.workers.dev`, steht im Log des Laufs).
+
+Einmalig nötig: unter Settings → Secrets and variables → Actions die Secrets `CLOUDFLARE_API_TOKEN` (Vorlage „Edit Cloudflare Workers“) und `CLOUDFLARE_ACCOUNT_ID` anlegen.

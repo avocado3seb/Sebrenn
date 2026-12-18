@@ -33,6 +33,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:
 #heat .stars{font-size:1.6rem;letter-spacing:.15em;text-shadow:0 0 12px currentColor}#heat .lbl{font-size:.7rem;letter-spacing:.22em;color:var(--dim);text-transform:uppercase}
 #heat .cool{height:5px;width:150px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:5px;overflow:hidden}#heat .cool>i{display:block;height:100%;width:0;background:var(--ok)}#heat .bust>i{background:var(--bad)}
 #topleft{position:absolute;left:max(2vw,12px);top:max(2vh,12px);font-size:.85rem;letter-spacing:.06em;text-shadow:0 2px 8px #000}#topleft b{color:var(--gold)}
+#netinfo{margin-top:6px;color:#9fe;font-size:.76rem;line-height:1.5}#netinfo b{color:#3dff9a}#chatbox{position:fixed;left:50%;bottom:max(12vh,70px);transform:translateX(-50%);z-index:26;width:min(520px,90vw)}#chatbox input{width:100%;padding:10px 12px;font:inherit;color:#fff;background:rgba(10,12,22,.92);border:1px solid #05d9e8;border-radius:2px;outline:none}
 #topright{position:absolute;right:max(2vw,12px);top:max(2vh,12px);text-align:right;font-size:.8rem;color:var(--dim);letter-spacing:.08em;text-shadow:0 2px 8px #000}
 #event{position:absolute;left:50%;top:max(2vh,12px);transform:translateX(-50%);text-align:center;min-width:240px;display:none;text-shadow:0 2px 10px #000}
 #event .ename{font-size:.72rem;letter-spacing:.3em;color:var(--cyan);text-transform:uppercase}#event .etime{font:900 2.2rem var(--font);font-style:italic}#event .einfo{font-size:.95rem;letter-spacing:.08em}
@@ -78,7 +79,7 @@ select,input[type=range],input[type=text],input[type=color]{font:inherit;color:v
 <div id="flash"></div>
 <div id="hud" class="hidden">
   <div id="topleft"><div><b id="money">$0</b> &nbsp; <span id="lvl">LVL 1</span></div><div style="color:var(--dim);font-size:.72rem" id="xptxt"></div></div>
-  <div id="topright"><div id="clock"></div><div id="weather"></div><div id="radioname"></div></div>
+  <div id="topright"><div id="clock"></div><div id="weather"></div><div id="radioname"></div><div id="netinfo"></div></div>
   <div id="event"><div class="ename" id="ename"></div><div class="etime" id="etime"></div><div class="einfo" id="einfo"></div></div>
   <div id="toast"></div><div id="radio"></div><div id="hint"></div><div id="count"></div>
   <div id="heat"><div class="stars" id="stars"></div><div class="lbl" id="heatlbl"></div><div class="cool" id="coolbar"><i></i></div><div class="cool bust" id="bustbar"><i></i></div></div>

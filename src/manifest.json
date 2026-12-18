@@ -23,6 +23,7 @@
     "audio.js",
     "ai.js",
     "career.js",
+    "net.js",
     "ui.js",
     "game.js"
   ],

@@ -78,7 +78,7 @@ Game.onKey = function (code, e) {
   else if (code === 'Tab') { e.preventDefault(); const st = A.setStation(A.musicStation + 1); U_.toast('📻 ' + st.name, '#05d9e8', 1.4); A.ui('radio'); U_.updateRadioName(); }
   else if (code === 'KeyV') { const v = Game.player; v.auto = !v.auto; Game.settings.auto = v.auto; U_.toast(v.auto ? 'Automatik' : 'Manuell (Q/E schalten)', '#fff', 1.4); }
   else if (code === 'KeyF' || code === 'Enter') G.Career.interact(); else if (code === 'KeyG') { Game.wipeOverride = !Game.wipeOverride; U_.toast('Scheibenwischer: ' + (Game.wipeOverride ? 'an' : 'Automatik'), '#fff', 1.2); }
-  else if (code === 'KeyT') { G.Career.toggleNav(); } else if (code === 'KeyN') FX.hour = (FX.hour + 1.5) % 24;
+  else if (code === 'KeyT') { G.Career.toggleNav(); } else if (code === 'KeyO') { e.preventDefault && e.preventDefault(); G.UI.chatPrompt(); } else if (code === 'KeyN') FX.hour = (FX.hour + 1.5) % 24;
 };
 Game.readInput = function (dt) {
   const k = Game.keys, tc = Game.touch; let thr = (k.up ? 1 : 0) + tc.gas, brk = (k.down || k.down2 ? 1 : 0) + tc.brake, st = (k.left ? 1 : 0) - (k.right ? 1 : 0) + (-tc.steer), hb = (k.hb ? 1 : 0) + tc.hb, nitro = !!(k.nitro || tc.nitro), analog = false;
@@ -193,7 +193,8 @@ Game.frame = function (now) {
     G.Gen.update(v.pos.x, v.pos.z, Game.mode === 'menu' ? 6 : 4.5); Game.updateLights(dt); Game.effects(dt); Game.updateDebris(dt);
     const camStatic = Game.mode === 'menu'; FX.update(dt, Game.camera, v, { autoWeather: S.autoWeather && Game.mode === 'drive', speedBlur: clamp((v.speed - 38) / 90, 0, 1) * 0.9 + (v.nitroOn ? 0.35 : 0), bloomBoost: v.nitroOn ? 0.2 : 0, damageVig: (1 - v.health) * 0.35, exposureBoost: FX.tunnel * 0.15 });
     FX.timeScale = Game.mode === 'drive' && S.autoTime ? 90 : 0; if (Game.mode === 'menu') FX.timeScale = 0; FX.rain.material.uniforms.uCam.value.copy(Game.camera.position);
-    AI.density = S.traffic; AI.copDensity = S.police; AI.enabled = S.police > 0; if (Game.mode === 'drive' || Game.mode === 'map') { AI.update(dt, v, Game.camera, { freeze: Game.eventFreeze }); G.Career.update(dt); } else if (Game.mode === 'menu') AI.update(dt, v, Game.camera, { freeze: false, noHeli: true });
+    AI.density = S.traffic; AI.copDensity = S.police; AI.enabled = S.police > 0; if (Game.mode === 'drive' || Game.mode === 'map') { AI.update(dt, v, Game.camera, { freeze: Game.eventFreeze }); G.Career.update(dt); }
+    if (G.Net && Game.mode !== 'menu') G.Net.update(dt); else if (Game.mode === 'menu') AI.update(dt, v, Game.camera, { freeze: false, noHeli: true });
     Game.updateCamera(dt); Game.audio(dt); G.UI.update(dt);
     // Reflexionen
     Game.envT = (Game.envT || 0) + 1; FX.updateEnv(Game.camera.position, Game.cam === 3 ? null : null, 1);
